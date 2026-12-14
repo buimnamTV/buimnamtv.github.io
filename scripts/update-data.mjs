@@ -1,7 +1,7 @@
 // 하루 한 번 GitHub Actions에서 실행되어 유튜브 정보를 data.json으로 저장합니다.
 // 필요한 값: 환경변수 YT_API_KEY (GitHub Secrets에 저장)
 // 선택 값: 환경변수 CHANNEL_ID (없으면 아래 핸들로 채널을 찾습니다)
-import { writeFile } from 'node:fs/promises';
+import { writeFile, readFile } from 'node:fs/promises';
 
 const KEY = process.env.YT_API_KEY;
 const HANDLE = '@부임남TV';
@@ -64,9 +64,38 @@ const data = {
   subscriberCount: Number(ch.statistics.subscriberCount || 0),
   videoCount: Number(ch.statistics.videoCount || 0),
   topViewCount: Math.max(0, ...videos.map(v => v.viewCount)),
+  totalViewCount: Number(ch.statistics.viewCount || 0),
   popular: [...pool].sort((a, b) => b.viewCount - a.viewCount).slice(0, 3).map(pick),
   latest: [...pool].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).slice(0, 3).map(pick),
 };
 
 await writeFile('data.json', JSON.stringify(data, null, 2) + '\n');
 console.log(`완료: 구독자 ${data.subscriberCount}, 영상 ${data.videoCount}, 최고 조회수 ${data.topViewCount}`);
+
+// ── 검색 노출용: index.html 본문에 숫자·영상 목록을 직접 써 넣습니다 ──
+const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const man = n => n >= 100000 ? Math.floor(n / 10000) + '만' : n >= 10000 ? String(Math.floor(n / 1000) / 10).replace(/\.0$/, '') + '만' : n.toLocaleString('ko-KR');
+const kst = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+
+let html = await readFile('index.html', 'utf8');
+const between = (h, name, inner) => h.replace(new RegExp(`(<!--${name}:START-->)[\\s\\S]*?(<!--${name}:END-->)`), `$1${inner}$2`);
+const items = data.popular.map(v =>
+  `\n<a class="vid" href="https://www.youtube.com/watch?v=${esc(v.id)}" target="_blank" rel="noopener">` +
+  `<div class="thumb" style="background-image:url('${esc(v.thumbnail)}')"></div>` +
+  `<div><div class="vt">${esc(v.title)}</div><div class="vm">조회수 ${man(v.viewCount)}</div></div></a>`).join('') + '\n';
+html = between(html, 'VIDEOS', items);
+html = between(html, 'UPDATED', `유튜브 정보 ${kst.replace(/-/g, '.')} 기준 자동 갱신`);
+const setStat = (id, text) => { html = html.replace(new RegExp(`(id="${id}">)[^<]*`), `$1${text}`); };
+if (data.subscriberCount) setStat('stat-subs', (Math.floor(data.subscriberCount / 100) * 100).toLocaleString('ko-KR') + '+');
+if (data.videoCount) setStat('stat-videos', (Math.floor(data.videoCount / 10) * 10).toLocaleString('ko-KR') + '+');
+if (data.totalViewCount) setStat('stat-views', (Math.floor(data.totalViewCount / 1000) / 10).toFixed(1) + '만+');
+await writeFile('index.html', html);
+
+let sitemap = await readFile('sitemap.xml', 'utf8').catch(() => '');
+if (sitemap) {
+  sitemap = sitemap.includes('<lastmod>')
+    ? sitemap.replace(/<lastmod>[^<]*<\/lastmod>/, `<lastmod>${kst}</lastmod>`)
+    : sitemap.replace('</loc>', `</loc>\n    <lastmod>${kst}</lastmod>`);
+  await writeFile('sitemap.xml', sitemap);
+}
+console.log('index.html, sitemap.xml 갱신 완료');

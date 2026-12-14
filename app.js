@@ -19,7 +19,7 @@
   function renderStats(d) {
     if (d.subscriberCount) setText('stat-subs', floorTo(d.subscriberCount, 100).toLocaleString('ko-KR') + '+');
     if (d.videoCount) setText('stat-videos', floorTo(d.videoCount, 10).toLocaleString('ko-KR') + '+');
-    if (d.topViewCount) setText('stat-top', Math.floor(d.topViewCount / 10000) + '만+');
+    if (d.totalViewCount) setText('stat-views', (Math.floor(d.totalViewCount / 1000) / 10).toFixed(1) + '만+');
   }
 
   function renderVideos() {
@@ -72,4 +72,25 @@
       setText('updated', '유튜브 정보 ' + d.updatedAt.slice(0, 10).replace(/-/g, '.') + ' 기준 자동 갱신');
     })
     .catch(function () {});
+})();
+
+// 광고 문의: 메일 앱이 없는 PC를 위해 이메일 주소 복사 버튼
+(function () {
+  var btn = document.getElementById('copy-email');
+  var msg = document.getElementById('copy-msg');
+  if (!btn) return;
+  var email = 'kcj45253@gmail.com';
+  function done(ok) {
+    msg.textContent = ok ? '이메일 주소가 복사되었습니다. 메일에 붙여넣어 보내주세요.' : email + ' 로 메일 보내주세요.';
+  }
+  btn.addEventListener('click', function () {
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(email).then(function () { done(true); }, function () { done(false); });
+    } else {
+      var t = document.createElement('textarea');
+      t.value = email; document.body.appendChild(t); t.select();
+      var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(t); done(ok);
+    }
+  });
 })();
