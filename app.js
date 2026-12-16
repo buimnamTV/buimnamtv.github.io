@@ -94,3 +94,13 @@
     }
   });
 })();
+
+// 매도 매물 접수: 구글 폼 준비 전 안내
+(function () {
+  var btn = document.getElementById('sell-btn');
+  var msg = document.getElementById('sell-msg');
+  if (!btn || !msg) return;
+  btn.addEventListener('click', function () {
+    msg.textContent = '현재 준비중입니다.';
+  });
+})();
