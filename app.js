@@ -104,3 +104,32 @@
     msg.textContent = '현재 준비중입니다.';
   });
 })();
+
+// 방문자 분석: 어떤 버튼을 눌렀는지 GoatCounter에 이벤트로 기록합니다
+(function () {
+  var rules = [
+    ['open.kakao.com', '오픈톡방'],
+    ['forms.gle/Daqvm5yPrcMmPUtB8', '부동산 상담문의'],
+    ['1FAIpQLSfZh--NRO3eD', '광고 협업 문의'],
+    ['1FAIpQLScFiuZOcQ4p', '내 집 내놓기'],
+    ['class101.net', '클래스101'],
+    ['blog.naver.com/ohssung', '블로그 ohssung'],
+    ['blog.naver.com/kkim-ootj', '블로그 kkim-ootj'],
+    ['instagram.com', '인스타그램'],
+    ['youtube.com/watch', '유튜브 영상'],
+    ['youtube.com/playlist', '유튜브 시리즈'],
+    ['youtube.com', '유튜브 채널'],
+    ['tel:', '전화']
+  ];
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href]');
+    if (!a || !window.goatcounter || !window.goatcounter.count) return;
+    var href = a.getAttribute('href');
+    for (var i = 0; i < rules.length; i++) {
+      if (href.indexOf(rules[i][0]) !== -1) {
+        window.goatcounter.count({ path: '클릭: ' + rules[i][1], title: rules[i][1], event: true });
+        return;
+      }
+    }
+  });
+})();
